@@ -1120,17 +1120,21 @@ body { padding: 10px; }
 
 /* Screen shake: move only the game UI. The background, string lights and CRT overlay stay put.
    (Transforming #app itself re-anchors its position:fixed children and made the background jump.) */
-#app.shaking > :not(#fieldBg):not(#xmasLights):not(.crt-overlay):not(#fullscreenBtnMenu) {
+#app.shaking > :not(#fieldBg):not(#xmasLights):not(.crt-overlay):not(#fullscreenBtnMenu):not(#cutCanvas) {
   translate: var(--sx, 0px) var(--sy, 0px);
 }
 #app.mythic-shake { animation: none; }
-#app.mythic-shake > :not(#fieldBg):not(#xmasLights):not(.crt-overlay):not(#fullscreenBtnMenu) {
+#app.mythic-shake > :not(#fieldBg):not(#xmasLights):not(.crt-overlay):not(#fullscreenBtnMenu):not(#cutCanvas) {
   animation: mfxShakeUI 0.5s linear 0.9s 3;
 }
 @keyframes mfxShakeUI {
   0%, 100% { translate: 0 0; } 20% { translate: -6px 4px; } 40% { translate: 5px -5px; }
   60% { translate: -4px -3px; } 80% { translate: 6px 5px; }
 }
+
+/* Sukuna cutscene: cover the entire viewport (not just the game column), above everything but the CRT filter. */
+#cutCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 900; }
+#app.cutscene-on > #xmasLights { display: none; }
 </style>
 </head>
 <body>
@@ -1722,26 +1726,93 @@ rarity: "epic",
 name: "BLINK",
 symbol: "BLK",
 color: "#7a5cff",
-maxHp: 100,
-atk: 14,
+maxHp: 105,
+atk: 15,
 speed: 390,
 radius: 33,
 dashSpeedMult: 1,
 maxDashes: 4,
-dashRecharge: 9,
+dashRecharge: 8,
 counteredBy: "gunner",
-passiveDesc: "Dash = teleport 200px. Leaves a rift that explodes 0.7s later (16 dmg)",
+passiveDesc: "Dash = teleport 240px. Cutting THROUGH the enemy slices them (18 dmg), landing close POPS them (11), and you can't be hit for 0.4s. Leaves a rift that explodes 0.6s later (18 dmg)",
+onInit(self) {
+self.phaseTimer = 0;
+},
+onUpdate(self, dt) {
+if (self.phaseTimer > 0) {
+self.phaseTimer -= dt;
+if (Math.random() < dt * 40) spawnParticles(self.x, self.y, "#c9b8ff", 2);
+}
+},
+onTakeDamage(self, incomingDmg) {
+return self.phaseTimer > 0 ? 0 : incomingDmg;
+},
 onDash(self, angle) {
+const foe = self.isPlayer ? state.aiBall : state.playerBall;
+const foeOk = foe && !foe.ember && foe.hp > 0;
+
+// mild aim assist: if the enemy is roughly in the line of fire, lock on so the blink cuts through them
+if (foeOk) {
+let da = Math.atan2(foe.y - self.y, foe.x - self.x) - angle;
+da = Math.atan2(Math.sin(da), Math.cos(da));
+if (Math.abs(da) < 0.3 && Math.hypot(foe.x - self.x, foe.y - self.y) < BLINK_DISTANCE + foe.radius) angle += da;
+}
+
 const ox = self.x, oy = self.y;
-spawnParticles(ox, oy, "#7a5cff", 22);
 self.x += Math.cos(angle) * BLINK_DISTANCE;
 self.y += Math.sin(angle) * BLINK_DISTANCE;
 keepInArena(self);
+const nx = self.x, ny = self.y;
 self.vx = Math.cos(angle) * self.speed;
 self.vy = Math.sin(angle) * self.speed;
 self.dashBoostTimer = 0.12; // also shakes off a Leech
+self.phaseTimer = BLINK_PHASE_TIME;
+
+// the rift stays behind where you left
 spawnBomb(self, { x: ox, y: oy, fuse: BLINK_RIFT_FUSE, r: BLINK_RIFT_RADIUS, dmg: BLINK_RIFT_DAMAGE, color: "#7a5cff", label: "RIFT!", silent: true });
-spawnParticles(self.x, self.y, "#ffffff", 14);
+
+// afterimage trail along the whole path
+for (let i = 0; i <= 8; i++) {
+const k = i / 8;
+spawnParticles(ox + (nx - ox) * k, oy + (ny - oy) * k, i % 2 ? "#7a5cff" : "#c9b8ff", 4);
+}
+spawnRing(ox, oy, "#7a5cff", 60, 0.35, 4);
+spawnRing(nx, ny, "#ffffff", 70, 0.3, 4);
+
+let sliced = false;
+if (foeOk) {
+// distance from the enemy to the teleport line
+const sx = nx - ox, sy = ny - oy, len2 = sx * sx + sy * sy;
+const k = len2 > 1 ? Math.max(0, Math.min(1, ((foe.x - ox) * sx + (foe.y - oy) * sy) / len2)) : 0;
+const dLine = Math.hypot(foe.x - (ox + sx * k), foe.y - (oy + sy * k));
+if (len2 > 1 && dLine <= foe.radius + 8) {
+sliced = true;
+let dmg = Math.max(1, Math.round(self.atk * BLINK_SLICE_MULT));
+if (foe.def.onTakeDamage) dmg = foe.def.onTakeDamage(foe, dmg, "slash");
+foe.hp = Math.max(0, foe.hp - dmg);
+foe.flashTimer = 0.18;
+spawnParticles(foe.x, foe.y, "#ffffff", 24);
+spawnParticles(foe.x, foe.y, "#7a5cff", 18);
+spawnRing(foe.x, foe.y, "#ffffff", 90, 0.35, 6);
+spawnFloatingText(foe.x, foe.y - foe.radius - 10, `-${dmg} SLICE!`, "#c9b8ff");
+recordFx(["h", 9, 0, foe.x | 0, foe.y | 0]);
+hitFx(9, false, foe.x, foe.y);
+playTone(1400, "square", 0.05, 0.08);
+}
+// landing right next to the enemy without cutting them: arrival shockwave
+if (!sliced && Math.hypot(foe.x - nx, foe.y - ny) <= BLINK_POP_RADIUS + foe.radius * 0.5) {
+let dmg = BLINK_POP_DAMAGE;
+if (foe.def.onTakeDamage) dmg = foe.def.onTakeDamage(foe, dmg, "blast");
+foe.hp = Math.max(0, foe.hp - dmg);
+foe.flashTimer = 0.14;
+spawnRing(nx, ny, "#7a5cff", BLINK_POP_RADIUS + 20, 0.4, 6);
+spawnParticles(foe.x, foe.y, "#7a5cff", 16);
+spawnFloatingText(foe.x, foe.y - foe.radius - 10, `-${dmg} POP!`, "#7a5cff");
+recordFx(["h", 6, 0, foe.x | 0, foe.y | 0]);
+hitFx(6, false, foe.x, foe.y);
+}
+}
+
 spawnFloatingText(self.x, self.y - self.radius - 12, "BLINK!", "#7a5cff");
 playTone(1000, "sine", 0.08, 0.06);
 setTimeout(() => playTone(500, "sine", 0.1, 0.05), 60);
@@ -1959,12 +2030,17 @@ rarity: "legendary",
 name: "FORGE",
 symbol: "NL",
 color: "#c9d1e0",
-maxHp: 100,
+maxHp: 115,
 atk: 11,
 speed: 380,
 radius: 28,
 counteredBy: "gunner",
-passiveDesc: "Two orbs: a HAMMER bounces into your NAIL, upgrading it (+dmg, +size, +HP, up to Lv 5). The hammer bumps enemies but does no damage",
+passiveDesc: "Two orbs: a HAMMER bounces into your NAIL, upgrading it (+dmg, +size, +HP, +8% damage resist per level, up to Lv 5). The hammer bumps enemies but does no damage",
+onTakeDamage(self, incomingDmg) {
+const resist = Math.min(0.9, (self.upgrade || 0) * FORGE_RESIST_GAIN);
+if (resist <= 0) return incomingDmg;
+return Math.max(1, Math.round(incomingDmg * (1 - resist)));
+},
 onInit(self) {
 self.upgrade = 0;
 const a = Math.random() * Math.PI * 2;
@@ -2153,6 +2229,7 @@ const FORGE_UP_COOLDOWN = 2.0;
 const FORGE_ATK_GAIN = 3;
 const FORGE_SIZE_GAIN = 3;
 const FORGE_HP_GAIN = 8;
+const FORGE_RESIST_GAIN = 0.08; // damage reduction per upgrade level (Lv5 = 40%)
 const DYING_BURST = 0.45;
 const DYING_DURATION = 1.5;
 const DOMAIN_HIT_START = 3.0;
@@ -2171,10 +2248,14 @@ const HOLE_BLAST_DAMAGE = 32;
 // Frost / Blink
 const FROST_SLOW = 0.6;
 const FROST_TIME = 2.0;
-const BLINK_DISTANCE = 200;
-const BLINK_RIFT_FUSE = 0.7;
-const BLINK_RIFT_RADIUS = 90;
-const BLINK_RIFT_DAMAGE = 16;
+const BLINK_DISTANCE = 240;
+const BLINK_RIFT_FUSE = 0.6;
+const BLINK_RIFT_RADIUS = 100;
+const BLINK_RIFT_DAMAGE = 18;
+const BLINK_PHASE_TIME = 0.4;
+const BLINK_SLICE_MULT = 1.2;
+const BLINK_POP_RADIUS = 85;
+const BLINK_POP_DAMAGE = 11;
 
 // Gunner
 const GUN_FIRE_TIME = 7.0;
@@ -2765,9 +2846,9 @@ spawnParticles = function (x, y, color, count = 18) {
 recordFx(["p", x | 0, y | 0, color, count]);
 _sparks(x, y, color, count);
 };
-spawnFloatingText = function (x, y, text, color) {
-recordFx(["t", x | 0, y | 0, text, color]);
-_texts(x, y, text, color);
+spawnFloatingText = function (x, y, text, color, size) {
+recordFx(["t", x | 0, y | 0, text, color, size || 0]);
+_texts(x, y, text, color, size);
 };
 playTone = function (freq, type, duration, vol) {
 recordFx(["s", freq, type, duration, vol]);
@@ -3043,7 +3124,7 @@ state.blasts = d.bl.map(b => ({ x: fx(b.x), y: fy(b.y), life: b.l, maxLife: b.ml
 if (d.fx) {
 for (const e of d.fx) {
 if (e[0] === "p") _sparks(fx(e[1]), fy(e[2]), (flip && SWAP_COL[e[3]]) || e[3], e[4]);
-else if (e[0] === "t") _texts(fx(e[1]), fy(e[2]), e[3], e[4]);
+else if (e[0] === "t") _texts(fx(e[1]), fy(e[2]), e[3], e[4], e[5] || 0);
 else if (e[0] === "r") addRing(fx(e[1]), fy(e[2]), e[3], e[4], e[5], e[6], e[7]);
 else if (e[0] === "w") setWheel(own(e[1]));
 else if (e[0] === "b") addBolt(fx(e[1]), fy(e[2]), fx(e[3]), fy(e[4]));
@@ -4604,12 +4685,16 @@ if (!cs || cs.kind !== "shrine") {
 if (cutOn) {
 cutOn = false;
 cutCv.style.display = "none";
+appEl.classList.remove("cutscene-on");
 setShake(0, 0);
 }
 return;
 }
-if (!cutOn) { cutOn = true; cutCv.style.display = "block"; }
-const cw = appEl.clientWidth, ch = appEl.clientHeight;
+if (!cutOn) { cutOn = true; cutCv.style.display = "block"; appEl.classList.add("cutscene-on"); }
+// size the canvas to the whole screen (capped so huge monitors don't tank the framerate)
+const vw = cutCv.clientWidth || window.innerWidth, vh = cutCv.clientHeight || window.innerHeight;
+const q = Math.min(1, 1100 / Math.max(vw, vh));
+const cw = Math.max(1, Math.round(vw * q)), ch = Math.max(1, Math.round(vh * q));
 if (cutCv.width !== cw || cutCv.height !== ch) { cutCv.width = cw; cutCv.height = ch; }
 if (scnCv.width !== cw || scnCv.height !== ch) { scnCv.width = cw; scnCv.height = ch; }
 const t = cs.t;
@@ -4618,8 +4703,14 @@ c.clearRect(0, 0, cw, ch);
 drawDomainScene(scnCtx, cw, ch, t, cs);
 
 const shake = (t > 1.75 && t < 2.0) || (t > 3.0 && t < 3.15) ? 10 : (t > DOMAIN_CLEAVE && t < DOMAIN_CLEAVE + 0.4 ? 16 : 0);
-setShake(shake ? (Math.random() - 0.5) * shake : 0, shake ? (Math.random() - 0.5) * shake : 0);
-
+setShake(0, 0);
+// shake the picture inside the canvas (slightly zoomed so the edges never show a gap)
+c.save();
+if (shake) {
+c.translate(cw / 2 + (Math.random() - 0.5) * shake * q, ch / 2 + (Math.random() - 0.5) * shake * q);
+c.scale(1.06, 1.06);
+c.translate(-cw / 2, -ch / 2);
+}
 if (t < DOMAIN_CLEAVE + 0.12) {
 c.drawImage(scnCv, 0, 0);
 } else {
@@ -4641,6 +4732,7 @@ c.drawImage(scnCv, 0, 0);
 c.restore();
 }
 }
+c.restore();
 
 if (DOMAIN_FLASH) {
 let fl = 0, col = "#ffffff";
@@ -4738,7 +4830,7 @@ spawnRing(owner.x, owner.y, "#ffb347", 90 + owner.upgrade * 8, 0.5, 6);
 spawnRing(owner.x, owner.y, "#ffffff", 60, 0.35, 3);
 spawnParticles(owner.x, owner.y, "#ffb347", 22);
 spawnParticles(owner.x, owner.y, "#ffffff", 12);
-spawnFloatingText(owner.x, owner.y - owner.radius - 12, owner.upgrade >= FORGE_MAX_LEVEL ? "MAX UPGRADE!" : `UPGRADE Lv${owner.upgrade}!`, "#ffb347");
+spawnFloatingText(owner.x, owner.y - owner.radius - 12, owner.upgrade >= FORGE_MAX_LEVEL ? "MAX UPGRADE!" : `UPGRADE Lv${owner.upgrade}! -${Math.round(owner.upgrade * FORGE_RESIST_GAIN * 100)}% DMG`, "#ffb347");
 playTone(180, "square", 0.08, 0.1);
 setTimeout(() => playTone(1300, "triangle", 0.12, 0.07), 60);
 }
@@ -5478,7 +5570,6 @@ appEl.classList.remove("shaking");
 }
 }
 
-let burstT = 0, burstX = 0, burstY = 0;
 let shakeAmt = 0, impactT = 0, impactX = 0, impactY = 0, hitStopT = 0;
 const IMPACT_DUR = 0.1;
 const CRIT_THRESHOLD = 0.7; // how head-on a hit must be to crit (was 0.35)
@@ -5486,7 +5577,7 @@ const SPEED_RAMP_MAX = 0.5; // +50% speed by the end of the round
 function addShake(p) { shakeAmt = Math.min(24, Math.max(shakeAmt, p)); }
 function hitFx(power, crit, x, y) {
 addShake(power);
-if (crit) { impactT = IMPACT_DUR; impactX = x; impactY = y; burstT = 0.45; burstX = x; burstY = y; }
+if (crit) { impactT = IMPACT_DUR; impactX = x; impactY = y; }
 }
 function speedRamp() {
 if (state.phase !== "BATTLE") return 1;
@@ -5510,8 +5601,8 @@ color
 }
 }
 
-function spawnFloatingText(x, y, text, color) {
-state.floatingTexts.push({ x, y, text, color, life: 0.75 });
+function spawnFloatingText(x, y, text, color, size) {
+state.floatingTexts.push({ x, y, text, color, size: size || 15, life: 0.75 });
 }
 
 function getActiveSpeed(ball) {
@@ -5736,11 +5827,9 @@ recordFx(["h", 5, 0, midX | 0, midY | 0]);
 hitFx(5, false, midX, midY);
 }
 
-const labelB = critA ? `-${dmgToB} CRIT!` : `-${dmgToB}`;
-const labelA = critB ? `-${dmgToA} CRIT!` : `-${dmgToA}`;
-
-spawnFloatingText(b.x, b.y - b.radius - 10, labelB, "#ff3b5c");
-spawnFloatingText(a.x, a.y + a.radius + 22, labelA, "#00e5ff");
+const CRIT_TEXT_SIZE = 30;
+if (dmgToB > 0) spawnFloatingText(b.x, b.y - b.radius - (critA ? 16 : 10), `-${dmgToB}`, "#ff3b5c", critA ? CRIT_TEXT_SIZE : 0);
+if (dmgToA > 0) spawnFloatingText(a.x, a.y + a.radius + (critB ? 28 : 22), `-${dmgToA}`, "#00e5ff", critB ? CRIT_TEXT_SIZE : 0);
 playTone(isCrit ? 115 : 165, "sawtooth", isCrit ? 0.16 : 0.09, isCrit ? 0.1 : 0.07);
 if (isCrit) { playTone(60, "square", 0.22, 0.12); playTone(900, "triangle", 0.06, 0.05); }
 }
@@ -6511,29 +6600,6 @@ ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
 ctx.restore();
 });
 
-// CRIT! starburst (from the redesign)
-if (burstT > 0) {
-const k = 1 - burstT / 0.45;
-const S = 120 * (0.55 + 0.45 * (1 - Math.pow(1 - Math.min(1, k * 3), 3)));
-const pts = [[50, 0], [60, 30], [93, 15], [72, 42], [100, 55], [68, 62], [80, 95], [50, 74], [20, 95], [32, 62], [0, 55], [28, 42], [7, 15], [40, 30]];
-ctx.save();
-ctx.globalAlpha = Math.min(1, burstT / 0.15);
-ctx.shadowBlur = 18;
-ctx.shadowColor = "#ffb52e";
-ctx.fillStyle = "#ffb52e";
-ctx.beginPath();
-pts.forEach(([px, py], i) => { const bx = burstX + (px - 50) / 100 * S, by = burstY + (py - 50) / 100 * S; if (i) ctx.lineTo(bx, by); else ctx.moveTo(bx, by); });
-ctx.closePath();
-ctx.fill();
-ctx.shadowBlur = 0;
-ctx.fillStyle = "#000";
-ctx.font = "bold " + Math.round(S * 0.14) + "px 'Courier New', monospace";
-ctx.textAlign = "center";
-ctx.textBaseline = "middle";
-ctx.fillText("CRIT!", burstX, burstY);
-ctx.restore();
-}
-
 // Impact frame: a brief negative flash with speed lines on a heavy crit
 if (impactT > 0) {
 const k = 1 - impactT / IMPACT_DUR;
@@ -6568,10 +6634,11 @@ ctx.clearRect(0, 0, W, H);
 state.floatingTexts.forEach(ft => {
 ctx.save();
 ctx.globalAlpha = Math.min(1, ft.life * 1.5);
-ctx.font = "bold 15px Courier New";
+const fsz = ft.size || 15;
+ctx.font = "bold " + fsz + "px Courier New";
 ctx.textAlign = "center";
 ctx.lineJoin = "round";
-ctx.lineWidth = 4;
+ctx.lineWidth = fsz > 15 ? 6 : 4;
 ctx.strokeStyle = "#000000";
 ctx.strokeText(ft.text, ft.x, ft.y);
 ctx.fillStyle = ft.color;
@@ -6605,7 +6672,6 @@ const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
 state.lastTime = timestamp;
 shakeAmt *= Math.pow(0.0004, dt);
 if (impactT > 0) impactT -= dt;
-if (burstT > 0) burstT -= dt;
 
 update(dt);
 if (mp.active && mp.role === "host") mpHostTick(dt);
