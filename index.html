@@ -684,8 +684,9 @@ button.btn.primary:hover { background: #10264d; box-shadow: 0 0 0 3px #07142b, 0
 #codeInput, #nameInput, #adminView select { border-color: #2a7fa3; background: #04101f; }
 
 /* ---------- animated field (shown on every screen) ---------- */
-#app { isolation: isolate; }
-#fieldBg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+#app { isolation: isolate; position: relative; background: transparent !important; }
+#fieldBg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+
 .menu-screen { background: linear-gradient(180deg, rgba(3, 11, 22, 0.1), rgba(3, 11, 22, 0.5)); }
 .menu-view .modal-sub, .odds { text-shadow: 0 0 6px #000, 1px 1px 0 #000; }
 .menu-inner { position: relative; z-index: 1; }
@@ -707,7 +708,7 @@ body { text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85); }
 :root { --ink-dim: #bcd8ec; }
 .text-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .timer-tag, .round-cap, .dash-hud, .tagline { text-shadow: 1px 1px 0 #000; }
-.modal-sub, .stat, .used, .rar, .odds, .col-card, .card-passive, .ci span, .hint, .dash-hud, .card-name { font-size: 8px !important; line-height: 1.6; }
+.modal-sub, .stat, .used, .rar, .odds, .col-card, .card-passive, .ci span, .hint, .dash-hud, .card-name { line-height: 1.6; }
 .side-label, .round-cap, .status-bar { font-size: 9px; }
 .tagline { font-size: 8px; }
 .card-passive, .stat, .modal-sub, .used { color: #d4e8f5; }
@@ -931,6 +932,154 @@ body.perf canvas.bloom, body.perf .crt-overlay { display: none !important; }
 body.perf *, body.perf *::before, body.perf *::after { box-shadow: none !important; filter: none !important; text-shadow: 1px 1px 0 #000 !important; backdrop-filter: none !important; }
 body.perf #xmasLights .xb { animation: none; }
 body.perf #fieldBg { image-rendering: pixelated; }
+
+/* =====================================================================
+   REDESIGN v2  (ported from orbit-redesign-v2.html)
+   pixel-border boxes, neon glow, filled primary buttons, strong CRT
+   ===================================================================== */
+:root {
+--bg: #080a1c; --line: #4a5fd0; --magenta: #8a6cff; --cyan: #35e0ff; --yellow: #ffc933;
+--amber: #ffb52e; --pink: #ff4d8d; --green: #5dff8a; --violet: #8a6cff; --ink-dim: #bcc4ee;
+}
+body { text-shadow: -1px 0 rgba(255,0,80,.45), 1px 0 rgba(0,220,255,.45), 1px 1px 0 rgba(0,0,0,.8); }
+:is(body,body.xmas) #app {background:#06122b;border:3px solid var(--violet);border-radius:0;box-shadow:0 0 14px var(--violet),0 0 44px var(--violet),0 0 90px rgba(255,255,255,.08),inset 0 0 30px rgba(255,255,255,.06)}
+:is(body,body.xmas) #app:fullscreen {border:none;box-shadow:none}
+:is(body,body.xmas) .scoreboard,
+:is(body,body.xmas) .status-bar {background:rgba(10,14,44,.55);border:3px solid var(--line);box-shadow:0 0 14px var(--line),inset 0 0 20px rgba(255,255,255,.05)}
+:is(body,body.xmas) .timer-tag {color:var(--amber);text-shadow:0 0 10px var(--amber),0 0 28px var(--amber),3px 3px 0 #000}
+:is(body,body.xmas) .timer-tag.low {color:var(--red);text-shadow:0 0 18px rgba(255,77,106,.95),2px 2px 0 #000}
+:is(body,body.xmas) .arena-wrap {background:rgba(5,7,20,.5);border:3px solid var(--pink);box-shadow:0 0 18px rgba(255,77,141,.7),0 0 46px rgba(255,77,141,.35),inset 0 0 30px rgba(255,77,141,.18)}
+:is(body,body.xmas) .modal-overlay {background:rgba(5,7,20,.82)}
+:is(body,body.xmas) .panel {background:rgba(13,16,48,.94);border:3px solid var(--violet);box-shadow:0 0 14px var(--violet),0 0 44px rgba(138,108,255,.55),inset 0 0 24px rgba(255,255,255,.05)}
+:is(body,body.xmas) .modal-title {color:var(--yellow);letter-spacing:.1em;text-shadow:2px 2px 0 #000,0 0 14px rgba(255,181,46,.6)}
+:is(body,body.xmas) .brand {color:#ffd34d;letter-spacing:.04em;-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:0 3px 0 #d9820f,0 6px 0 #8a4a08,0 9px 0 #000,0 0 30px rgba(255,190,50,.65)}
+:is(body,body.xmas) .menu-inner .brand {letter-spacing:.04em;text-shadow:0 3px 0 #d9820f,0 6px 0 #8a4a08,0 9px 0 #000,0 0 30px rgba(255,190,50,.65);margin-bottom:6px}
+
+.menu-inner { --b: #8a6cff; }
+.menu-inner:has(#shopView:not(.hidden)) { --b: #ffb52e; }
+.menu-inner:has(#inventoryView:not(.hidden)) { --b: #35e0ff; }
+:is(body,body.xmas) .menu-inner {padding-top:40px;position:relative;background:repeating-linear-gradient(0deg,transparent 0 31px,rgba(138,108,255,.16) 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,rgba(138,108,255,.16) 31px 32px),rgba(10,14,44,.55);border:3px solid var(--b);border-radius:0;box-shadow:0 0 14px var(--b),0 0 44px var(--b),0 0 90px rgba(255,255,255,.08),inset 0 0 30px rgba(255,255,255,.06),inset 0 1px 0 rgba(255,255,255,.35)}
+:is(body,body.xmas) .gold-tag {position:absolute;top:10px;right:14px;padding:0;background:none;border:0;box-shadow:none;color:var(--amber);font-size:9px;letter-spacing:.1em;text-shadow:0 0 8px var(--amber),1px 1px 0 #000}
+:is(body,body.xmas) .gold-tag b {color:#fff}
+:is(body,body.xmas) button.btn {font-size:8px;letter-spacing:.15em;color:#c7ccee;background:rgba(5,7,20,.55);border:3px solid var(--line);padding:10px 14px;box-shadow:0 0 10px var(--line);text-shadow:1px 1px 0 #000}
+:is(body,body.xmas) button.btn:hover {color:#fff;background:rgba(21,26,68,.9);border-color:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+:is(body,body.xmas) button.btn.primary::before,
+:is(body,body.xmas) button.btn.primary::after {content:none}
+:is(body,body.xmas) .menu-view button.btn.primary,
+:is(body,body.xmas) #menuMain button.btn {width:min(300px,100%);min-width:0;padding:14px 0;font-size:11px;letter-spacing:.08em;color:#fff;background:rgba(8,11,36,.8);border:3px solid var(--line);box-shadow:0 0 10px var(--line);text-shadow:2px 2px 0 #000;filter:none}
+:is(body,body.xmas) .menu-view button.btn.primary:hover,
+:is(body,body.xmas) #menuMain button.btn:hover {color:#000;background:var(--amber);border-color:#ffe08a;box-shadow:0 0 18px var(--amber);text-shadow:none}
+:is(body,body.xmas) #menuMain button.btn.primary:nth-child(even) {border-color:var(--line);box-shadow:0 0 10px var(--line)}
+:is(body,body.xmas) #menuMain button.btn.primary:nth-child(even):hover {border-color:#ffe08a;box-shadow:0 0 18px var(--amber)}
+:is(body,body.xmas) #menuMain button#modeBtn:not(:hover) {background:#5a3fd8;border-color:#b39bff;color:#fff;box-shadow:0 0 18px #7c5cff,inset 0 0 14px rgba(255,255,255,.12)}
+:is(body,body.xmas) .menu-inner:has(> .menu-view:not(#menuMain):not(.hidden)) .brand {display:none}
+:is(body,body.xmas) .panel button.btn.primary {font-size:11px;padding:14px 22px;min-width:0;color:#000;background:var(--amber);border-color:#ffe08a;text-shadow:none;box-shadow:0 0 14px var(--amber),0 0 40px rgba(255,181,46,.5)}
+:is(body,body.xmas) .panel button.btn.primary:hover {background:#ffd36b;color:#000}
+:is(body,body.xmas) .shop-buy button.btn {flex:1 1 0;width:auto;padding:10px 4px;font-size:8px;letter-spacing:.05em;color:var(--amber);background:rgba(5,7,20,.4);border:3px solid var(--amber);box-shadow:0 0 10px var(--amber)}
+:is(body,body.xmas) .shop-buy button.btn.primary {color:#000;background:var(--amber);border-color:var(--amber);box-shadow:0 0 10px var(--amber),0 0 24px rgba(255,181,46,.4);text-shadow:none}
+:is(body,body.xmas) .shop-buy button.btn.cant {opacity:.4;filter:none}
+:is(body,body.xmas) #goInvBtn {color:#000;background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px var(--cyan);text-shadow:none}
+:is(body,body.xmas) #openCrateBtn,
+:is(body,body.xmas) #sellYes {width:100%;min-width:0;padding:14px;font-size:10px;letter-spacing:.08em;color:#000;background:var(--green);border:3px solid var(--green);box-shadow:0 0 14px var(--green),0 0 40px rgba(93,255,138,.5),inset 0 0 16px rgba(93,255,138,.15);text-shadow:none}
+:is(body,body.xmas) #sellYes {width:auto;padding:10px 18px}
+:is(body,body.xmas) #nameInput,
+:is(body,body.xmas) #codeInput,
+:is(body,body.xmas) #watchInput {background:rgba(5,7,20,.6);border:3px solid var(--line);box-shadow:0 0 10px var(--line)}
+:is(body,body.xmas) #nameInput:focus,
+:is(body,body.xmas) #codeInput:focus,
+:is(body,body.xmas) #watchInput:focus {border-color:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+:is(body,body.xmas) .ability-btn {border:3px solid var(--cyan);color:#fff;text-shadow:1px 1px 0 #000;background:linear-gradient(to right,rgba(53,224,255,.8) var(--p,0%),rgba(5,7,20,.88) var(--p,0%));box-shadow:0 0 12px rgba(53,224,255,.5)}
+:is(body,body.xmas) .ability-btn.ready {box-shadow:0 0 14px var(--cyan),0 0 34px rgba(53,224,255,.6)}
+:is(body,body.xmas) .tabs button.btn {opacity:1;font-size:7px;letter-spacing:.05em;padding:8px 9px}
+:is(body,body.xmas) .tabs button.btn.active,
+:is(body,body.xmas) .tabs button.btn.active:hover {color:#000;background:var(--amber);border-color:var(--amber);text-shadow:none;box-shadow:0 0 16px var(--amber),0 0 36px rgba(255,181,46,.5)}
+:is(body,body.xmas) .ball-icon {position:relative;font-family:"Courier New",Courier,monospace;font-weight:bold;line-height:1.15;color:#040806;text-shadow:none;border:3px solid #fff;box-shadow:0 0 10px 2px var(--c),0 0 28px 6px var(--c),0 0 60px 12px var(--c)}
+:is(body,body.xmas) .col-card .ball-icon,
+:is(body,body.xmas) .ci .ball-icon,
+:is(body,body.xmas) .mi .ball-icon {box-shadow:0 0 8px 1px var(--c),0 0 18px 3px var(--c)}
+:is(body,body.xmas) .col-card.locked .ball-icon {background:var(--c);color:#040806;box-shadow:0 0 10px var(--c)}
+
+.ball-icon::after { content: ""; position: absolute; inset: 11%; border-radius: 50%; border: 1.5px solid rgba(5,10,7,.35); }
+:is(body,body.xmas) .draft-card {background:rgba(21,26,68,.55);border:3px solid #000;border-bottom:5px solid var(--c);box-shadow:0 0 14px var(--c),inset 0 0 12px rgba(255,255,255,.08)}
+:is(body,body.xmas) .draft-card:hover {box-shadow:0 0 24px var(--c),0 0 48px var(--c),inset 0 0 12px rgba(255,255,255,.08)}
+:is(body,body.xmas) .col-card {background:rgba(21,26,68,.5);border:3px solid #000;border-bottom:5px solid var(--rc);box-shadow:0 0 14px var(--rc),inset 0 0 12px rgba(255,255,255,.08);padding:9px 2px;gap:7px}
+:is(body,body.xmas) .col-card.locked {opacity:.4;filter:none}
+:is(body,body.xmas) .col-card.sellable:hover,
+:is(body,body.xmas) .col-card.picked {outline:3px solid var(--amber);outline-offset:1px;box-shadow:0 0 16px var(--amber)}
+:is(body,body.xmas) .sell-box {border:3px solid var(--amber);background:rgba(21,26,68,.55);box-shadow:0 0 14px var(--amber)}
+
+.crate-art svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px var(--ld1, #5fe6ff)); }
+.shop-grid { flex-direction: column; gap: 10px; }
+.sc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left; }
+.sc-body .modal-sub { text-align: center; max-width: none; }
+:is(body,body.xmas) .shop-grid .shop-card {width:100%;flex-direction:row;align-items:center;gap:14px;padding:12px;background:rgba(21,26,68,.5);border:3px solid var(--tc);box-shadow:0 0 14px var(--tc),inset 0 0 14px rgba(255,255,255,.04)}
+:is(body,body.xmas) .shop-grid .crate-art {flex:none;width:80px;height:70px}
+:is(body,body.xmas) .shop-grid .shop-name {font-size:11px;letter-spacing:.08em;text-align:left}
+:is(body,body.xmas) .shop-grid .shop-desc {min-height:0;text-align:left;max-width:none;font-size:7px !important}
+:is(body,body.xmas) .shop-buy {flex-direction:row;gap:8px;margin-top:2px}
+:is(body,body.xmas) .crate-item {background:rgba(7,24,47,.5);border:3px solid #2a7fa3;box-shadow:0 0 10px #2a7fa3}
+:is(body,body.xmas) .crate-item.sel {border-color:var(--amber);box-shadow:0 0 14px var(--amber),0 0 30px rgba(255,181,46,.4)}
+:is(body,body.xmas) .crate-window {border:3px solid var(--violet);box-shadow:0 0 16px var(--violet),inset 0 0 14px rgba(138,108,255,.25)}
+:is(body,body.xmas) .crate-window.mythic-spin {border-color:#ff2d6f;box-shadow:0 0 24px rgba(255,45,111,.6),inset 0 0 30px rgba(0,0,0,.8)}
+:is(body,body.xmas) .ci {position:relative;border-bottom:0;padding-bottom:22px;box-shadow:0 0 10px var(--rc)}
+
+.ci-rar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 20px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 8px; letter-spacing: 0; line-height: 1; color: #000; background: var(--rc); text-shadow: none; box-shadow: 0 0 10px var(--rc); }
+
+/* ---- battle HUD (mockup): round pips, segmented HP bars ---- */
+.wpips { display: inline-flex; gap: 4px; align-items: center; }
+.wpips i { display: block; width: 14px; height: 14px; background: #2a2f66; }
+.side-p .wpips i.on { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.side-ai .wpips i.on { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+.side-score { line-height: 1; min-height: 14px; text-shadow: none; }
+.hp-row { visibility: hidden; flex: none; display: flex; flex-direction: column; gap: 6px; width: var(--arena-w, 100%); max-width: 100%; align-self: center; }
+.hp-row.on { visibility: visible; }
+#app:has(> .menu-screen:not(.hidden)) > .hp-row { visibility: hidden; }
+#app:fullscreen .hp-row { max-width: 720px; }
+.hp-opp { --cl: #ff4d8d; }
+.hp-me { --cl: #35e0ff; }
+.hp-nm { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .05em; text-shadow: 1px 1px 0 #000; }
+.hp-val { color: #fff; }
+.hp-opp .hp-nm span:first-child { color: #ff4d8d; }
+.hp-me .hp-nm span:first-child { color: #35e0ff; }
+.hp-seg { height: 16px; display: flex; border: 3px solid #000; background: rgba(0,0,0,.35); box-shadow: 0 0 12px var(--cl); }
+.hp-seg i { flex: 1; margin-right: 2px; background: var(--cl); box-shadow: 0 0 8px var(--cl); }
+.hp-seg i:last-child { margin-right: 0; }
+.hp-seg i.off { background: rgba(42,47,102,.55); box-shadow: none; }
+
+.crt-scan { background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0, rgba(255,255,255,.025) 1px, transparent 1px, transparent 2px, rgba(0,0,0,.18) 2px, rgba(0,0,0,.18) 4px); }
+.crt-mask { opacity: 1; background: repeating-linear-gradient(to right, rgba(255,0,0,.09) 0, rgba(255,0,0,.09) 1px, rgba(0,255,0,.07) 1px, rgba(0,255,0,.07) 2px, rgba(0,80,255,.1) 2px, rgba(0,80,255,.1) 3px); }
+.crt-vignette { background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.45) 82%, rgba(0,0,0,.9) 112%); box-shadow: inset 0 0 60px 12px rgba(0,0,0,.75); }
+.crt-glass { background: radial-gradient(ellipse 80% 45% at 50% 0, rgba(255,255,255,.09), transparent 70%), radial-gradient(ellipse at center, rgba(120,180,255,.05), transparent 70%); }
+.crt-overlay > .crt-bezel { inset: 3px; border-radius: 30px / 26px; box-shadow: 0 0 0 60px #000, inset 0 0 10px 2px rgba(0,0,0,.85); }
+.crt-overlay > .crt-roll { bottom: auto; height: 18vh; background: linear-gradient(transparent, rgba(190,220,255,.06), transparent); animation: crtRoll 7s linear infinite; }
+@keyframes crtRoll { from { transform: translateY(-20vh); } to { transform: translateY(110vh); } }
+@media (prefers-reduced-motion: reduce) { .crt-roll { display: none; } }
+@media (max-width: 440px) { .shop-grid .shop-card { gap: 8px; padding: 8px; } .shop-grid .crate-art { width: 60px; height: 52px; } }
+
+/* Full-window animated background, with the game UI left transparent and correctly layered. */
+html, body { width: 100%; min-height: 100%; margin: 0; }
+body { padding: 10px; }
+:is(body, body.xmas) #app {
+  width: min(760px, 100%) !important;
+  height: 100% !important;
+  max-width: 760px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 14px !important;
+  isolation: isolate;
+}
+#app:fullscreen, #app:-webkit-full-screen {
+  width: 100vw !important; height: 100vh !important; max-width: none !important;
+  background: transparent !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 8px !important;
+}
+#fieldBg {
+  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+  z-index: -1 !important; pointer-events: none !important;
+}
+.crt-overlay { position: fixed !important; inset: 0 !important; z-index: 10000 !important; pointer-events: none !important; }
 </style>
 </head>
 <body>
@@ -943,6 +1092,8 @@ body.perf #fieldBg { image-rendering: pixelated; }
 <div class="crt-mask"></div>
 <div class="crt-vignette"></div>
 <div class="crt-glass"></div>
+<div class="crt-roll"></div>
+<div class="crt-bezel"></div>
 </div>
 <header class="topbar">
 <div class="marquee">
@@ -970,6 +1121,7 @@ body.perf #fieldBg { image-rendering: pixelated; }
 <div class="side side-ai"><span class="side-label">CPU</span><span class="side-score" id="aiScore">0</span></div>
 </section>
 
+<div class="hp-row hp-opp" id="hp-opp"><div class="hp-nm"><span class="hp-tag"></span><span class="hp-val"></span></div><div class="hp-seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="arena-slot">
 <div class="arena-wrap" id="arenaWrap">
 <canvas id="gameCanvas" width="480" height="640"></canvas>
@@ -1008,6 +1160,7 @@ body.perf #fieldBg { image-rendering: pixelated; }
 </div>
 </div>
 
+<div class="hp-row hp-me" id="hp-me"><div class="hp-nm"><span class="hp-tag"></span><span class="hp-val"></span></div><div class="hp-seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <footer class="status-bar">
 <span class="hint" id="statusText">SELECT YOUR ORB</span>
 <span class="dash-hud" id="dashText">DASH: ●●●</span>
@@ -2059,9 +2212,9 @@ const RARITY_ORDER = ["common", "rare", "epic", "legendary", "mythic"];
 const STARTERS = ["attack", "shield", "medic"];
 const CRATE_TYPES = [
 { id: "basic", name: "ORB CRATE", cost: 150, color: "#35dcff", desc: "ONE RANDOM ORB YOU CAN'T BUY ANYWHERE ELSE. DUPLICATES PAY GOLD.",
-weights: null, art: {} },
+weights: null, art: { "--bx1": "#1f86b3", "--bx2": "#0f4a66", "--ld1": "#5fe6ff", "--ld2": "#35b8e0", "--bd": "#ffc933" } },
 { id: "epic", name: "EPIC CRATE", cost: 400, color: "#b44bff", desc: "AN EPIC ORB OR BETTER, EVERY TIME.",
-weights: { epic: 70, legendary: 24, mythic: 6 }, art: { "--bx1": "#6b2fb3", "--bx2": "#3d1670", "--ld1": "#9a55e0", "--ld2": "#6b2fb3", "--bd": "#e3b8ff", "--lk": "#ffffff" } },
+weights: { epic: 70, legendary: 24, mythic: 6 }, art: { "--bx1": "#6b2fb3", "--bx2": "#3d1670", "--ld1": "#9a55e0", "--ld2": "#6b2fb3", "--bd": "#ffc933", "--lk": "#ffffff" } },
 { id: "legendary", name: "LEGENDARY CRATE", cost: 900, color: "#ffc933", desc: "A LEGENDARY ORB OR BETTER, EVERY TIME. 1 IN 4 IS MYTHIC.",
 weights: { legendary: 75, mythic: 25 }, art: { "--bx1": "#c8921a", "--bx2": "#7a5408", "--ld1": "#ffd966", "--ld2": "#c8921a", "--bd": "#ff2d6f", "--lk": "#ffffff" } }
 ];
@@ -2074,7 +2227,8 @@ const w = r => c.weights ? c.weights[r] : RARITY[r].weight;
 const total = present.reduce((a, r) => a + w(r), 0);
 return present.map(r => ({ r, pct: w(r) / total * 100, w: w(r) }));
 };
-const crateArtHTML = (c, pop) => `<div class="crate-art" data-type="${c.id}" style="${Object.entries(c.art).map(([k, v]) => `${k}:${v}`).join(";")}"><i class="lid"></i><i class="box"></i><i class="band"></i><i class="lock"></i>${pop ? `<b class="pop"></b>` : ""}</div>`;
+const CRATE_SVG = `<svg viewBox="0 0 32 28" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="24" height="2" style="fill:#05060b"/><rect x="2" y="3" width="28" height="2" style="fill:#05060b"/><rect x="1" y="5" width="30" height="8" style="fill:#05060b"/><rect x="4" y="3" width="24" height="2" style="fill:var(--ld1)"/><rect x="2" y="5" width="28" height="3" style="fill:var(--ld1)"/><rect x="2" y="8" width="28" height="4" style="fill:var(--ld2)"/><rect x="5" y="3" width="22" height="1" style="fill:#fff" opacity="0.5"/><rect x="2" y="13" width="28" height="14" style="fill:#05060b"/><rect x="3" y="13" width="26" height="13" style="fill:var(--bx1)"/><rect x="3" y="20" width="26" height="6" style="fill:var(--bx2)"/><rect x="3" y="17" width="26" height="1" style="fill:#05060b" opacity="0.35"/><rect x="3" y="22" width="26" height="1" style="fill:#05060b" opacity="0.35"/><rect x="6" y="3" width="3" height="23" style="fill:var(--bd)"/><rect x="8" y="3" width="1" height="23" style="fill:#05060b" opacity="0.3"/><rect x="7" y="6" width="1" height="1" style="fill:#05060b"/><rect x="7" y="23" width="1" height="1" style="fill:#05060b"/><rect x="23" y="3" width="3" height="23" style="fill:var(--bd)"/><rect x="25" y="3" width="1" height="23" style="fill:#05060b" opacity="0.3"/><rect x="24" y="6" width="1" height="1" style="fill:#05060b"/><rect x="24" y="23" width="1" height="1" style="fill:#05060b"/><rect x="2" y="22" width="3" height="5" style="fill:#aab4d4"/><rect x="2" y="22" width="3" height="1" style="fill:#fff"/><rect x="27" y="22" width="3" height="5" style="fill:#aab4d4"/><rect x="27" y="22" width="3" height="1" style="fill:#fff"/><rect x="2" y="12" width="28" height="1" style="fill:#05060b"/><rect x="13" y="9" width="6" height="1" style="fill:#05060b"/><rect x="12" y="10" width="8" height="1" style="fill:#05060b"/><rect x="11" y="11" width="10" height="6" style="fill:#05060b"/><rect x="12" y="17" width="8" height="1" style="fill:#05060b"/><rect x="13" y="18" width="6" height="1" style="fill:#05060b"/><rect x="13" y="10" width="6" height="1" style="fill:#fff"/><rect x="12" y="11" width="8" height="6" style="fill:#fff"/><rect x="13" y="17" width="6" height="1" style="fill:#fff"/><rect x="13" y="12" width="6" height="4" style="fill:var(--ld1)"/><rect x="14" y="11" width="4" height="6" style="fill:var(--ld1)"/><rect x="14" y="12" width="2" height="2" style="fill:#fff"/></svg>`;
+const crateArtHTML = (c, pop) => `<div class="crate-art" data-type="${c.id}" style="${Object.entries(c.art).map(([k, v]) => `${k}:${v}`).join(";")}">${CRATE_SVG}${pop ? `<b class="pop"></b>` : ""}</div>`;
 let invCrate = "basic";
 const ROUND_WIN_GOLD = 40;
 const MATCH_WIN_BONUS = 60;
@@ -2159,6 +2313,7 @@ const grid = document.getElementById("shopGrid");
 if (!grid) return;
 grid.innerHTML = CRATE_TYPES.map(c => `<div class="shop-card" data-type="${c.id}" style="--tc:${c.color}">
 ${crateArtHTML(c, true)}
+<div class="sc-body">
 <div class="shop-name">${c.name}</div>
 <div class="shop-desc">${c.desc}</div>
 <div class="odds-bars">${crateOdds(c).map(o => `<div class="orow" style="--rc:${RARITY[o.r].color}"><span>${RARITY[o.r].label}</span><div class="obar"><i style="width:${Math.max(3, o.pct)}%"></i></div><span>${Math.round(o.pct)}%</span></div>`).join("")}</div>
@@ -2167,6 +2322,7 @@ ${crateArtHTML(c, true)}
 <button class="btn ${save.gold < c.cost * 5 ? "cant" : ""}" data-buy="${c.id}" data-qty="5">BUY 5 - ${c.cost * 5} GOLD</button>
 </div>
 <div class="modal-sub">YOU OWN ${crateN(c.id)}</div>
+</div>
 </div>`).join("");
 }
 
@@ -2203,7 +2359,7 @@ if (invTab === "index") {
 sellId = null;
 document.getElementById("collection").innerHTML = list.map(b => {
 const have = save.owned.includes(b.id);
-return `<div class="col-card ${have ? "" : "locked"}" style="--rc:${rarityOf(b).color}">${iconHTML(b)}<div>${have ? b.name : "???"}</div><div class="rar">${rarityOf(b).label}</div></div>`;
+return `<div class="col-card ${have ? "" : "locked"}" style="--rc:${rarityOf(b).color}">${have ? iconHTML(b) : `<div class="ball-icon" style="--c:${b.color}">?</div>`}<div>${have ? b.name : "???"}</div><div class="rar">${rarityOf(b).label}</div></div>`;
 }).join("");
 } else {
 document.getElementById("collection").innerHTML = mine.map(b => {
@@ -2306,9 +2462,9 @@ let html = "";
 for (let i = 0; i < COUNT; i++) {
 const d = i === WIN ? prize : rollBall(crate);
 if (d.rarity === "mythic") {
-html += `<div class="ci ci-mythic" style="--rc:${RARITY.mythic.color}"><div class="ball-icon" style="--c:${RARITY.mythic.color}">?</div><span>RANDOM MYTHIC</span></div>`;
+html += `<div class="ci ci-mythic" style="--rc:${RARITY.mythic.color}"><em class="ci-rar">${RARITY.mythic.label}</em><div class="ball-icon" style="--c:${RARITY.mythic.color}">?</div><span>RANDOM MYTHIC</span></div>`;
 } else {
-html += `<div class="ci" style="--rc:${rarityOf(d).color}">${iconHTML(d)}<span>${d.name}</span></div>`;
+html += `<div class="ci" style="--rc:${rarityOf(d).color}"><em class="ci-rar">${rarityOf(d).label}</em>${iconHTML(d)}<span>${d.name}</span></div>`;
 }
 }
 crateStrip.style.transition = "none";
@@ -5189,9 +5345,28 @@ const secs = clamped % 60;
 return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+const hpUI = {};
+(function () { const aw = document.getElementById("arenaWrap"), app = document.getElementById("app"); if (!aw || !window.ResizeObserver) return; new ResizeObserver(() => app.style.setProperty("--arena-w", aw.offsetWidth + "px")).observe(aw); })();
+function paintHpBar(key, ball, label) {
+let u = hpUI[key];
+if (!u) {
+const el = document.getElementById("hp-" + key);
+u = hpUI[key] = { el, tag: el.querySelector(".hp-tag"), val: el.querySelector(".hp-val"), segs: Array.from(el.querySelectorAll(".hp-seg i")), on: -1, text: "" };
+}
+if (!ball || !ball.def) { u.el.classList.remove("on"); return; }
+const name = label === "1UP" ? "YOU" : label === "CPU" ? "RIVAL" : label;
+const hp = Math.max(0, Math.ceil(ball.hp));
+const text = name + " \u00B7 " + ball.def.name + "|" + hp;
+const on = ball.hp <= 0 ? 0 : Math.max(1, Math.ceil(ball.hp / ball.maxHp * u.segs.length));
+if (u.text !== text) { u.tag.textContent = name + " \u00B7 " + ball.def.name; u.val.textContent = hp; u.text = text; }
+if (u.on !== on) { u.segs.forEach((sg, i) => sg.classList.toggle("off", i >= on)); u.on = on; }
+u.el.classList.add("on");
+}
+const winPips = n => '<span class="wpips">' + Array.from({ length: WINS_NEEDED }, (_, i) => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + "</span>";
+function setPips(el, n) { const h = winPips(n); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; } }
 function updateHud() {
-playerScoreEl.textContent = `${state.playerWins}`;
-aiScoreEl.textContent = `${state.aiWins}`;
+setPips(playerScoreEl, state.playerWins);
+setPips(aiScoreEl, state.aiWins);
 roundLabelEl.textContent = `${state.round}/${TOTAL_ROUNDS}`;
 timerLabelEl.textContent = formatTimer(state.roundTimeLeft);
 timerLabelEl.classList.toggle("low", state.roundTimeLeft <= 10);
@@ -5220,6 +5395,8 @@ abilityBtn.style.setProperty("--p", `${Math.round((1 - cd / ab.cooldown) * 100)}
 abilityBtn.style.display = "none";
 }
 
+paintHpBar("opp", state.aiBall, document.querySelector(".side-ai .side-label").textContent);
+paintHpBar("me", state.playerBall, document.querySelector(".side-p .side-label").textContent);
 const usedNames = Array.from(state.playerUsedIds).map(id => id.toUpperCase());
 usedTextEl.textContent = `LAST PICK: ${usedNames.length ? usedNames.join(", ") : "NONE"}`;
 }
@@ -5228,6 +5405,7 @@ usedTextEl.textContent = `LAST PICK: ${usedNames.length ? usedNames.join(", ") :
 // PHYSICS & COMBAT LOOP
 // =========================================================================
 // ---- game feel: screen shake, hit-stop, impact frame, round speed ramp ----
+let burstT = 0, burstX = 0, burstY = 0;
 let shakeAmt = 0, impactT = 0, impactX = 0, impactY = 0, hitStopT = 0;
 const IMPACT_DUR = 0.1;
 const CRIT_THRESHOLD = 0.7; // how head-on a hit must be to crit (was 0.35)
@@ -5235,7 +5413,7 @@ const SPEED_RAMP_MAX = 0.5; // +50% speed by the end of the round
 function addShake(p) { shakeAmt = Math.min(24, Math.max(shakeAmt, p)); }
 function hitFx(power, crit, x, y) {
 addShake(power);
-if (crit) { impactT = IMPACT_DUR; impactX = x; impactY = y; }
+if (crit) { impactT = IMPACT_DUR; impactX = x; impactY = y; burstT = 0.45; burstX = x; burstY = y; }
 }
 function speedRamp() {
 if (state.phase !== "BATTLE") return 1;
@@ -5749,7 +5927,7 @@ ctx.restore();
 }
 
 function drawGrid() {
-ctx.strokeStyle = xmasOn ? "rgba(255, 225, 170, 0.14)" : "rgba(120, 205, 255, 0.12)";
+ctx.strokeStyle = "rgba(255, 77, 141, 0.14)";
 ctx.lineWidth = 1;
 const step = 40;
 for (let x = step; x < W; x += step) {
@@ -5765,7 +5943,7 @@ ctx.lineTo(W, y);
 ctx.stroke();
 }
 
-ctx.strokeStyle = xmasOn ? "rgba(255, 120, 130, 0.4)" : "rgba(120, 205, 255, 0.3)";
+ctx.strokeStyle = xmasOn ? "rgba(255, 77, 141, 0.5)" : "rgba(255, 77, 141, 0.5)";
 ctx.setLineDash([8, 8]);
 ctx.beginPath();
 ctx.moveTo(0, H / 2);
@@ -6260,6 +6438,29 @@ ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
 ctx.restore();
 });
 
+// CRIT! starburst (from the redesign)
+if (burstT > 0) {
+const k = 1 - burstT / 0.45;
+const S = 120 * (0.55 + 0.45 * (1 - Math.pow(1 - Math.min(1, k * 3), 3)));
+const pts = [[50, 0], [60, 30], [93, 15], [72, 42], [100, 55], [68, 62], [80, 95], [50, 74], [20, 95], [32, 62], [0, 55], [28, 42], [7, 15], [40, 30]];
+ctx.save();
+ctx.globalAlpha = Math.min(1, burstT / 0.15);
+ctx.shadowBlur = 18;
+ctx.shadowColor = "#ffb52e";
+ctx.fillStyle = "#ffb52e";
+ctx.beginPath();
+pts.forEach(([px, py], i) => { const bx = burstX + (px - 50) / 100 * S, by = burstY + (py - 50) / 100 * S; if (i) ctx.lineTo(bx, by); else ctx.moveTo(bx, by); });
+ctx.closePath();
+ctx.fill();
+ctx.shadowBlur = 0;
+ctx.fillStyle = "#000";
+ctx.font = "bold " + Math.round(S * 0.14) + "px 'Courier New', monospace";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText("CRIT!", burstX, burstY);
+ctx.restore();
+}
+
 // Impact frame: a brief negative flash with speed lines on a heavy crit
 if (impactT > 0) {
 const k = 1 - impactT / IMPACT_DUR;
@@ -6331,6 +6532,7 @@ const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
 state.lastTime = timestamp;
 shakeAmt *= Math.pow(0.0004, dt);
 if (impactT > 0) impactT -= dt;
+if (burstT > 0) burstT -= dt;
 
 update(dt);
 if (mp.active && mp.role === "host") mpHostTick(dt);
@@ -6408,8 +6610,8 @@ c.fillRect(x - 2, baseY - Ht - 2, 5, 1);
 
 function build() {
 PX = perfOn ? 6 : 3;
-W2 = Math.max(1, Math.ceil(app.clientWidth / PX));
-H2 = Math.max(1, Math.ceil(app.clientHeight / PX));
+W2 = Math.max(1, Math.ceil(window.innerWidth / PX));
+H2 = Math.max(1, Math.ceil(window.innerHeight / PX));
 cv.width = W2;
 cv.height = H2;
 horizon = Math.round(H2 * 0.52);
@@ -6467,7 +6669,8 @@ for (let i = 0; i < 40; i++) sparkles.push({ x: (Math.random() * W2) | 0, y: (H2
 flies = [];
 for (let i = 0; i < 16; i++) flies.push({ x: Math.random() * W2, y: H2 * (0.68 + Math.random() * 0.28), px: Math.random() * 6.28, py: Math.random() * 6.28, sp: 0.3 + Math.random() * 0.5, ph: Math.random() * 6.28 });
 }
-if (window.ResizeObserver) new ResizeObserver(build).observe(app);
+window.addEventListener("resize", build, { passive: true });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", build, { passive: true });
 build();
 window.__fieldRebuild = build;
 
@@ -6626,3 +6829,16 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+<style id="remove-outer-cabinet-box">
+/* Remove only the extra cabinet-sized box behind the menu panel. */
+:is(body, body.xmas) #app,
+:is(body, body.xmas) #app:fullscreen,
+:is(body, body.xmas) #app:-webkit-full-screen {
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+/* Keep the actual menu panel (.menu-inner) and its cyan border, fill, and glow. */
+.menu-screen { background: transparent !important; }
+</style>
