@@ -918,9 +918,11 @@ body.xmas button.btn.primary::before, body.xmas button.btn.primary::after { cont
 body.xmas .ability-btn { border-color: #ffd978; background: linear-gradient(to right, rgba(255, 90, 100, 0.55) var(--p, 0%), rgba(20, 10, 20, 0.9) var(--p, 0%)); }
 body.xmas .ability-btn.ready { box-shadow: 0 0 16px rgba(255, 200, 110, 0.9); }
 
-/* string lights across the top of the menu */
-#xmasLights { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 40px; z-index: 60; pointer-events: none; overflow: visible; }
-body.xmas #menuScreen:not(.hidden) ~ #xmasLights { display: block; }
+/* Christmas string lights span the full viewport on every screen. */
+#xmasLights { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 40px; z-index: 99999; pointer-events: none; overflow: visible; }
+body.xmas #xmasLights { display: block; }
+#app > #xmasLights { position: fixed; top: 0; left: 0; width: 100vw; max-width: none; height: 40px; z-index: 99999; pointer-events: none; }
+#app:fullscreen > #xmasLights, #app:-webkit-full-screen > #xmasLights { width: 100vw; }
 #xmasLights .wire { fill: none; stroke: #0b1a10; stroke-width: 2; }
 #xmasLights .xb { animation: xbTwinkle 1.7s ease-in-out infinite; filter: drop-shadow(0 0 5px currentColor); }
 @keyframes xbTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
@@ -3545,10 +3547,13 @@ if (xmasOn) [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => playTone(f
 applyXmas();
 const xmasSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 xmasSvg.id = "xmasLights";
-menuScreen.after(xmasSvg);
+// Keep the lights inside #app so they remain visible when #app is the browser fullscreen element.
+appEl.appendChild(xmasSvg);
 function buildLights() {
-const w = appEl.clientWidth;
+const w = Math.round(window.innerWidth || document.documentElement.clientWidth);
 if (!w) return;
+xmasSvg.setAttribute("width", String(w));
+xmasSvg.setAttribute("height", "40");
 const n = Math.max(6, Math.round(w / 52)), step = w / n, sag = 24;
 const cols = ["#ff3b4e", "#ffd24a", "#2fd46a", "#4db8ff"];
 let wire = "M0,-2";
@@ -3566,7 +3571,9 @@ bi++;
 }
 xmasSvg.innerHTML = `<path class="wire" d="${wire}"/>${bulbs}`;
 }
-if (window.ResizeObserver) new ResizeObserver(buildLights).observe(appEl);
+window.addEventListener("resize", buildLights);
+document.addEventListener("fullscreenchange", buildLights);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", buildLights);
 buildLights();
 
 // ---- performance mode toggle ----
@@ -6841,4 +6848,17 @@ requestAnimationFrame(loop);
 }
 /* Keep the actual menu panel (.menu-inner) and its cyan border, fill, and glow. */
 .menu-screen { background: transparent !important; }
+</style>
+
+
+<style id="fullscreen-button-all-screens">
+/* Keep the fullscreen control available even when a screen hides the top bar. */
+#fullscreenBtn {
+  position: fixed !important;
+  top: 14px !important;
+  right: 14px !important;
+  z-index: 20001 !important;
+  visibility: visible !important;
+  display: inline-flex !important;
+}
 </style>
