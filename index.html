@@ -1082,6 +1082,55 @@ body { padding: 10px; }
   z-index: -1 !important; pointer-events: none !important;
 }
 .crt-overlay { position: fixed !important; inset: 0 !important; z-index: 10000 !important; pointer-events: none !important; }
+/* Remove only the extra cabinet-sized box behind the menu panel. */
+:is(body, body.xmas) #app,
+:is(body, body.xmas) #app:fullscreen,
+:is(body, body.xmas) #app:-webkit-full-screen {
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+/* Keep the actual menu panel (.menu-inner) and its cyan border, fill, and glow. */
+.menu-screen { background: transparent !important; }
+
+/* Fullscreen button: lives in the top-bar controls normally. On menu screens (top bar hidden)
+   a second copy floats in the corner, below the string lights, so it never overlaps other buttons. */
+#fullscreenBtnMenu { display: none; }
+#app:has(> .menu-screen:not(.hidden)) #fullscreenBtnMenu {
+  display: inline-block;
+  position: fixed;
+  top: 36px;
+  right: 14px;
+  z-index: 20001;
+}
+
+/* Small top-bar logo: the big 3D extrusion smears at this size, so keep it tight. */
+:is(body, body.xmas) .topbar .brand {
+  -webkit-text-stroke: 0;
+  text-shadow: 2px 2px 0 #d9820f, 3px 3px 0 #000, 0 0 14px rgba(255,190,50,.45);
+}
+
+/* Narrow screens: keep the logo on one line and let the control buttons wrap neatly. */
+.topbar .brand { white-space: nowrap; }
+@media (max-width: 560px) {
+  .topbar .controls { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .topbar .controls button.btn { padding: 8px 8px; }
+}
+
+/* Screen shake: move only the game UI. The background, string lights and CRT overlay stay put.
+   (Transforming #app itself re-anchors its position:fixed children and made the background jump.) */
+#app.shaking > :not(#fieldBg):not(#xmasLights):not(.crt-overlay):not(#fullscreenBtnMenu) {
+  translate: var(--sx, 0px) var(--sy, 0px);
+}
+#app.mythic-shake { animation: none; }
+#app.mythic-shake > :not(#fieldBg):not(#xmasLights):not(.crt-overlay):not(#fullscreenBtnMenu) {
+  animation: mfxShakeUI 0.5s linear 0.9s 3;
+}
+@keyframes mfxShakeUI {
+  0%, 100% { translate: 0 0; } 20% { translate: -6px 4px; } 40% { translate: 5px -5px; }
+  60% { translate: -4px -3px; } 80% { translate: 6px 5px; }
+}
 </style>
 </head>
 <body>
@@ -1109,6 +1158,8 @@ body { padding: 10px; }
 <button class="btn" id="specBtn">SPECTATE CODE</button>
 </div>
 </header>
+
+<button class="btn" id="fullscreenBtnMenu">Fullscreen</button>
 
 <div class="spec-bar hidden" id="specBar"></div>
 
@@ -3849,16 +3900,21 @@ if (taps >= 5) { taps = 0; window.adminEnable(); }
 // =========================================================================
 // FULLSCREEN & PAUSE CONTROLS
 // =========================================================================
-fullscreenBtn.addEventListener("click", () => {
+function toggleFullscreen() {
 if (!document.fullscreenElement) {
 appEl.requestFullscreen().catch(() => {});
 } else {
 document.exitFullscreen().catch(() => {});
 }
-});
+}
+const fullscreenBtnMenu = document.getElementById("fullscreenBtnMenu");
+fullscreenBtn.addEventListener("click", toggleFullscreen);
+fullscreenBtnMenu.addEventListener("click", toggleFullscreen);
 
 document.addEventListener("fullscreenchange", () => {
-fullscreenBtn.textContent = document.fullscreenElement ? "EXIT FULL" : "FULLSCREEN";
+const label = document.fullscreenElement ? "EXIT FULL" : "FULLSCREEN";
+fullscreenBtn.textContent = label;
+fullscreenBtnMenu.textContent = label;
 });
 
 function togglePause() {
@@ -4548,7 +4604,7 @@ if (!cs || cs.kind !== "shrine") {
 if (cutOn) {
 cutOn = false;
 cutCv.style.display = "none";
-appEl.style.transform = "";
+setShake(0, 0);
 }
 return;
 }
@@ -4562,7 +4618,7 @@ c.clearRect(0, 0, cw, ch);
 drawDomainScene(scnCtx, cw, ch, t, cs);
 
 const shake = (t > 1.75 && t < 2.0) || (t > 3.0 && t < 3.15) ? 10 : (t > DOMAIN_CLEAVE && t < DOMAIN_CLEAVE + 0.4 ? 16 : 0);
-appEl.style.transform = shake ? `translate(${(Math.random() - 0.5) * shake}px, ${(Math.random() - 0.5) * shake}px)` : "";
+setShake(shake ? (Math.random() - 0.5) * shake : 0, shake ? (Math.random() - 0.5) * shake : 0);
 
 if (t < DOMAIN_CLEAVE + 0.12) {
 c.drawImage(scnCv, 0, 0);
@@ -5412,6 +5468,16 @@ usedTextEl.textContent = `LAST PICK: ${usedNames.length ? usedNames.join(", ") :
 // PHYSICS & COMBAT LOOP
 // =========================================================================
 // ---- game feel: screen shake, hit-stop, impact frame, round speed ramp ----
+function setShake(x, y) {
+if (x || y) {
+appEl.style.setProperty("--sx", x.toFixed(1) + "px");
+appEl.style.setProperty("--sy", y.toFixed(1) + "px");
+if (!appEl.classList.contains("shaking")) appEl.classList.add("shaking");
+} else if (appEl.classList.contains("shaking")) {
+appEl.classList.remove("shaking");
+}
+}
+
 let burstT = 0, burstX = 0, burstY = 0;
 let shakeAmt = 0, impactT = 0, impactX = 0, impactY = 0, hitStopT = 0;
 const IMPACT_DUR = 0.1;
@@ -6519,11 +6585,11 @@ if (!state.cutscene && !cutOn) {
 const dyt = state.dying ? state.dying.t : -1;
 if (dyt >= DYING_BURST && dyt < DYING_BURST + 0.3) {
 const m = 12 * (1 - (dyt - DYING_BURST) / 0.3);
-appEl.style.transform = `translate(${(Math.random() - 0.5) * m}px, ${(Math.random() - 0.5) * m}px)`;
+setShake((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
 } else if (shakeAmt > 0.3) {
-appEl.style.transform = `translate(${(Math.random() - 0.5) * shakeAmt * 2}px, ${(Math.random() - 0.5) * shakeAmt * 2}px)`;
-} else if (appEl.style.transform) {
-appEl.style.transform = "";
+setShake((Math.random() - 0.5) * shakeAmt * 2, (Math.random() - 0.5) * shakeAmt * 2);
+} else if (appEl.classList.contains("shaking")) {
+setShake(0, 0);
 }
 }
 
@@ -6836,29 +6902,3 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-<style id="remove-outer-cabinet-box">
-/* Remove only the extra cabinet-sized box behind the menu panel. */
-:is(body, body.xmas) #app,
-:is(body, body.xmas) #app:fullscreen,
-:is(body, body.xmas) #app:-webkit-full-screen {
-  background: transparent !important;
-  border: 0 !important;
-  outline: 0 !important;
-  box-shadow: none !important;
-}
-/* Keep the actual menu panel (.menu-inner) and its cyan border, fill, and glow. */
-.menu-screen { background: transparent !important; }
-</style>
-
-
-<style id="fullscreen-button-all-screens">
-/* Keep the fullscreen control available even when a screen hides the top bar. */
-#fullscreenBtn {
-  position: fixed !important;
-  top: 14px !important;
-  right: 14px !important;
-  z-index: 20001 !important;
-  visibility: visible !important;
-  display: inline-flex !important;
-}
-</style>
